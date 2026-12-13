@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>双线特工 · 60 秒键鼠协同挑战</title>
+<meta name="description" content="双线特工是一款单文件、零依赖的浏览器小游戏：左手键盘躲避障碍，右手鼠标点击靶心，在 60 秒内完成一场注意力分配的极限测试。">
+<meta name="theme-color" content="#04050b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='86'>🎯</text></svg>">
+<style>
+  :root{
+    --bg:#04050b;
+    --bg-2:#080d18;
+    --panel:rgba(15,24,44,.72);
+    --line:rgba(110,170,255,.16);
+    --line-strong:rgba(110,170,255,.34);
+    --text:#e8f0ff;
+    --muted:#8ea6cd;
+    --dim:#5f7396;
+    --cyan:#6fd8ff;
+    --mint:#7dffd0;
+    --amber:#ffd479;
+    --red:#ff4d6d;
+    --font:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    --mono:"Cascadia Code",Consolas,"SFMono-Regular",Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);color:var(--text);font-family:var(--font);
+    line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+    background:
+      radial-gradient(900px 620px at 78% -8%,rgba(58,120,255,.24),transparent 62%),
+      radial-gradient(720px 520px at 6% 12%,rgba(0,220,180,.13),transparent 60%),
+      radial-gradient(1000px 700px at 50% 108%,rgba(90,60,220,.16),transparent 65%),
+      var(--bg);
+  }
+  #stars{position:fixed;inset:0;z-index:-1;opacity:.55;pointer-events:none}
+  .wrap{width:min(1120px,92vw);margin:0 auto}
+  section[id]{scroll-margin-top:84px}
+
+  /* ---------- 导航 ---------- */
+  header{
+    position:sticky;top:0;z-index:20;
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    background:rgba(4,5,11,.66);border-bottom:1px solid var(--line);
+  }
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:18px;height:64px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:1px;text-decoration:none;color:var(--text)}
+  .brand .dot{
+    width:26px;height:26px;border-radius:9px;flex:none;
+    background:linear-gradient(135deg,var(--cyan),var(--mint));
+    box-shadow:0 0 20px rgba(90,220,255,.55);
+    position:relative;
+  }
+  .brand .dot::after{
+    content:"";position:absolute;inset:7px;border-radius:3px;
+    background:var(--bg);opacity:.85;
+  }
+  .brand small{display:block;font-size:10px;letter-spacing:3px;color:var(--dim);font-weight:600}
+  .nav-links{display:flex;align-items:center;gap:26px;font-size:13px}
+  .nav-links a{color:var(--muted);text-decoration:none;transition:color .18s}
+  .nav-links a:hover{color:var(--cyan)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    padding:12px 24px;border-radius:12px;border:0;cursor:pointer;
+    font-family:inherit;font-size:14px;font-weight:800;letter-spacing:1.5px;
+    text-decoration:none;color:#04121c;
+    background:linear-gradient(100deg,#4fd8ff,#7dffd0);
+    box-shadow:0 12px 30px rgba(60,200,255,.28),inset 0 0 0 1px rgba(190,245,255,.45);
+    transition:transform .16s,box-shadow .16s;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 18px 38px rgba(60,200,255,.42),inset 0 0 0 1px rgba(190,245,255,.55)}
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{
+    color:var(--text);background:rgba(110,170,255,.08);
+    box-shadow:inset 0 0 0 1px var(--line-strong);
+  }
+  .btn.ghost:hover{background:rgba(110,170,255,.16);box-shadow:inset 0 0 0 1px rgba(140,200,255,.5)}
+  .btn.sm{padding:9px 16px;font-size:12.5px;letter-spacing:1px}
+
+  /* ---------- Hero ---------- */
+  .hero{padding:84px 0 64px;display:grid;grid-template-columns:1.08fr .92fr;gap:56px;align-items:center}
+  .tag{
+    display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:4px;
+    color:#7fa4dd;padding:6px 14px;border:1px solid rgba(110,170,255,.28);
+    border-radius:999px;margin-bottom:22px;background:rgba(90,140,255,.07);
+  }
+  .tag i{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px var(--mint);font-style:normal}
+  h1{
+    font-size:clamp(40px,6vw,68px);line-height:1.1;letter-spacing:6px;font-weight:900;
+    background:linear-gradient(100deg,#6fd8ff,#a9b6ff 46%,#7affc8);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 30px rgba(90,180,255,.28));
+  }
+  .hero p.lead{margin-top:22px;font-size:16px;color:var(--muted);max-width:33em}
+  .hero p.lead b{color:#cfe6ff;font-weight:700}
+  .hero-actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:34px}
+  .meta{margin-top:26px;display:flex;gap:22px;flex-wrap:wrap;font-size:12px;color:var(--dim);letter-spacing:1px}
+  .meta span{display:flex;align-items:center;gap:7px}
+  .meta em{font-style:normal;color:var(--amber)}
+
+  /* 迷你游戏视窗 */
+  .preview{
+    position:relative;aspect-ratio:1/1.02;border-radius:24px;overflow:hidden;
+    border:1px solid var(--line-strong);
+    background:
+      linear-gradient(180deg,rgba(16,26,48,.92),rgba(6,9,18,.96));
+    box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(160,210,255,.14);
+    display:grid;grid-template-columns:1fr 1fr;
+  }
+  .preview::before{
+    content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;
+    background:linear-gradient(180deg,transparent,rgba(110,200,255,.55),transparent);
+    box-shadow:0 0 18px rgba(90,200,255,.6);
+  }
+  .lane{position:absolute;top:0;bottom:0;width:1px;background:rgba(110,170,255,.09)}
+  .player{
+    position:absolute;width:30px;height:30px;border-radius:8px;
+    background:linear-gradient(140deg,#7fe3ff,#3d9bff);
+    box-shadow:0 0 22px rgba(90,200,255,.85),inset 0 0 0 1px rgba(220,250,255,.6);
+    left:calc(12.5% - 15px);bottom:16%;
+    animation:roam 6s ease-in-out infinite;
+  }
+  @keyframes roam{
+    0%,100%{left:calc(12.5% - 15px);bottom:16%}
+    20%{left:calc(37.5% - 15px);bottom:16%}
+    40%{left:calc(37.5% - 15px);bottom:34%}
+    60%{left:calc(12.5% - 15px);bottom:34%}
+    80%{left:calc(12.5% - 15px);bottom:16%}
+    90%{left:calc(37.5% - 15px);bottom:24%}
+  }
+  .obs{
+    position:absolute;height:11px;border-radius:3px;
+    background:linear-gradient(90deg,#ff7b93,#ff3355);
+    box-shadow:0 0 16px rgba(255,70,100,.6);
+  }
+  .obs.o1{width:22%;left:1.5%;top:-14%;animation:fall 3.4s linear infinite}
+  .obs.o2{width:17%;left:26%;top:-14%;animation:fall 2.6s linear infinite .9s}
+  .obs.o3{width:20%;left:13%;top:-14%;animation:fall 4.1s linear infinite 1.7s}
+  @keyframes fall{to{top:106%}}
+  .target{
+    position:absolute;border-radius:50%;display:grid;place-items:center;
+    font-size:10px;font-weight:800;letter-spacing:1px;
+  }
+  .target.g{
+    width:44px;height:44px;color:#04140c;
+    background:radial-gradient(circle at 34% 30%,#b6ffe0,#3ce09a 62%,#1a9c6c);
+    box-shadow:0 0 26px rgba(70,240,160,.55),inset 0 0 0 3px rgba(6,30,22,.35);
+    animation:pulseG 2.4s ease-in-out infinite;
+  }
+  .target.g::after{content:"+10"}
+  .target.r{
+    width:36px;height:36px;color:#2a0409;
+    background:radial-gradient(circle at 34% 30%,#ffc2cc,#ff4d6d 62%,#b81334);
+    box-shadow:0 0 22px rgba(255,60,100,.5);
+  }
+  .target.r::after{content:"-1";font-size:9px}
+  .t1{right:14%;top:20%}
+  .t2{right:44%;bottom:24%;animation-delay:.5s}
+  .t3{right:22%;bottom:38%}
+  .t4{right:10%;bottom:12%}
+  @keyframes pulseG{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+  .crosshair{
+    position:absolute;right:26%;top:33%;width:26px;height:26px;
+    border:1.5px solid rgba(190,235,255,.85);border-radius:50%;
+    box-shadow:0 0 12px rgba(120,220,255,.7);
+    animation:aim 5.2s ease-in-out infinite;
+  }
+  .crosshair::before,.crosshair::after{
+    content:"";position:absolute;background:rgba(190,235,255,.85);
+  }
+  .crosshair::before{left:50%;top:-6px;width:1px;height:6px;box-shadow:0 32px 0 rgba(190,235,255,.85)}
+  .crosshair::after{top:50%;left:-6px;height:1px;width:6px;box-shadow:32px 0 0 rgba(190,235,255,.85)}
+  @keyframes aim{
+    0%,100%{transform:translate(0,0)}
+    30%{transform:translate(-26px,34px)}
+    55%{transform:translate(14px,58px)}
+    80%{transform:translate(-8px,12px)}
+  }
+  .hud{
+    position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;
+    font-size:10px;letter-spacing:2px;color:#7b90b8;font-variant-numeric:tabular-nums;
+  }
+  .hud b{display:block;font-size:17px;letter-spacing:0;color:var(--cyan);text-shadow:0 0 14px rgba(80,200,255,.7)}
+  .hud .r{text-align:right}
+  .hud .r b{color:var(--amber);text-shadow:0 0 14px rgba(255,190,80,.6)}
+  .hearts{position:absolute;left:16px;bottom:12px;font-size:13px;letter-spacing:3px;color:var(--red);text-shadow:0 0 12px rgba(255,60,100,.8)}
+  .pulsebar{
+    position:absolute;left:16px;right:16px;bottom:38px;height:5px;border-radius:99px;
+    background:rgba(120,160,220,.16);overflow:hidden;border:1px solid rgba(120,180,255,.16);
+  }
+  .pulsebar i{
+    display:block;height:100%;width:100%;border-radius:99px;
+    background:linear-gradient(90deg,#3fd0ff,#9ff4ff);
+    box-shadow:0 0 12px rgba(80,210,255,.8);
+    animation:cool 10s linear infinite;
+  }
+  @keyframes cool{0%{width:0}12%{width:100%}100%{width:100%}}
+
+  /* ---------- 数据条 ---------- */
+  .stats{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+    background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    margin-bottom:88px;
+  }
+  .stats div{background:rgba(8,13,24,.9);padding:22px 20px;text-align:center}
+  .stats b{display:block;font-size:24px;font-weight:800;color:#dbeaff;letter-spacing:1px;font-variant-numeric:tabular-nums}
+  .stats span{font-size:11px;letter-spacing:3px;color:var(--dim)}
+
+  /* ---------- 通用区块 ---------- */
+  section{padding:0 0 92px}
+  .sec-head{margin-bottom:36px;max-width:44em}
+  .kicker{font-size:11px;letter-spacing:5px;color:#5f80b3;margin-bottom:12px}
+  h2{font-size:clamp(24px,3.4vw,34px);letter-spacing:2px;line-height:1.3;font-weight:800}
+  h2 em{font-style:normal;color:var(--mint)}
+  .sec-head p{margin-top:12px;color:var(--muted);font-size:14.5px}
+
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .panel{
+    position:relative;padding:30px 28px;border-radius:20px;border:1px solid var(--line);
+    background:var(--panel);overflow:hidden;
+    transition:transform .25s,border-color .25s;
+  }
+  .panel:hover{transform:translateY(-4px);border-color:var(--line-strong)}
+  .panel::after{
+    content:"";position:absolute;right:-60px;top:-60px;width:160px;height:160px;border-radius:50%;
+    background:radial-gradient(circle,rgba(90,180,255,.2),transparent 70%);
+  }
+  .panel.mint::after{background:radial-gradient(circle,rgba(60,230,170,.18),transparent 70%)}
+  .panel .icon{
+    width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:21px;
+    background:rgba(110,170,255,.12);border:1px solid var(--line-strong);margin-bottom:18px;
+  }
+  .panel.mint .icon{background:rgba(60,230,170,.1);border-color:rgba(60,230,170,.3)}
+  .panel h3{font-size:18px;letter-spacing:1px;margin-bottom:10px}
+  .panel p{font-size:13.5px;color:var(--muted)}
+  .keys{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+  .key{
+    padding:6px 11px;border-radius:7px;font-family:var(--mono);font-size:12px;font-weight:700;
+    color:#cfe6ff;background:rgba(80,140,220,.14);
+    border:1px solid rgba(140,190,255,.3);border-bottom-width:3px;
+  }
+
+  .rules{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .rule{
+    display:flex;gap:16px;padding:22px;border-radius:16px;
+    background:rgba(12,20,38,.72);border:1px solid var(--line);
+  }
+  .rule .n{
+    flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    font-family:var(--mono);font-size:13px;font-weight:800;color:#04121c;
+    background:linear-gradient(140deg,var(--cyan),var(--mint));
+  }
+  .rule h4{font-size:14.5px;margin-bottom:6px;letter-spacing:.5px}
+  .rule p{font-size:13px;color:var(--muted)}
+  .rule p b{color:var(--amber)}
+  .rule p .plus{color:var(--mint);font-weight:700}
+  .rule p .minus{color:var(--red);font-weight:700}
+
+  /* 操作表 */
+  .table{
+    border:1px solid var(--line);border-radius:18px;overflow:hidden;
+    background:rgba(10,16,30,.7);
+  }
+  .tr{display:grid;grid-template-columns:180px 1fr;gap:20px;padding:18px 26px;align-items:center}
+  .tr + .tr{border-top:1px solid var(--line)}
+  .tr.head{background:rgba(110,170,255,.07);font-size:11px;letter-spacing:3px;color:#6f8ec4;padding-top:14px;padding-bottom:14px}
+  .tr .op{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+  .tr span.desc{font-size:13.5px;color:var(--muted)}
+  .tr span.desc b{color:#d8e8ff}
+
+  .tech{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .tech div{
+    padding:24px;border-radius:16px;border:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(14,23,42,.8),rgba(8,12,24,.8));
+  }
+  .tech h4{font-size:14px;letter-spacing:1px;margin-bottom:8px;color:#d6e6ff}
+  .tech p{font-size:12.8px;color:var(--muted)}
+  .tech code{font-family:var(--mono);font-size:12px;color:var(--mint);background:rgba(60,230,170,.08);padding:1px 6px;border-radius:5px}
+
+  /* 代码块 */
+  .steps{display:grid;gap:16px}
+  .code{
+    border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#070b14;
+  }
+  .code header{
+    position:static;display:flex;align-items:center;gap:8px;padding:11px 16px;
+    background:rgba(110,170,255,.06);border-bottom:1px solid var(--line);
+    font-size:11px;letter-spacing:2px;color:#6f8ec4;backdrop-filter:none;
+  }
+  .code header i{width:9px;height:9px;border-radius:50%;background:#2b3550;font-style:normal}
+  .code header i:nth-child(1){background:#ff5f57}
+  .code header i:nth-child(2){background:#febc2e}
+  .code header i:nth-child(3){background:#28c840}
+  .code header span{margin-left:6px}
+  .code pre{padding:18px 20px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.85;color:#c6d8f5}
+  .code pre .c{color:#5f7396}
+  .code pre .s{color:#7dffd0}
+  .code pre .k{color:#7fb8ff}
+
+  .note{
+    display:flex;gap:14px;padding:18px 22px;border-radius:14px;
+    border:1px solid rgba(255,212,121,.22);background:rgba(255,212,121,.06);
+    font-size:13px;color:#d9c9a6;
+  }
+  .note b{color:var(--amber)}
+  .note-mark{
+    flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+    font-family:var(--mono);font-size:13px;font-weight:800;color:#04121c;background:var(--amber);
+  }
+
+  /* ---------- 页脚 ---------- */
+  footer{border-top:1px solid var(--line);padding:34px 0 44px;margin-top:8px}
+  .foot{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--dim)}
+  .foot a{color:var(--muted);text-decoration:none}
+  .foot a:hover{color:var(--cyan)}
+
+  /* 入场动画 */
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr;gap:40px;padding:56px 0 44px}
+    .preview{max-width:420px;margin:0 auto;width:100%}
+    .stats{grid-template-columns:repeat(2,1fr);margin-bottom:64px}
+    .duo,.rules,.tech{grid-template-columns:1fr}
+    .nav-links{display:none}
+    section{padding-bottom:66px}
+  }
+  @media (max-width:520px){
+    .tr{grid-template-columns:1fr;gap:8px;padding:16px 18px}
+    .brand small{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;transition:none !important}
+    .reveal{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top">
+      <span class="dot"></span>
+      <span>双线特工<small>DUAL-LINE AGENT</small></span>
+    </a>
+    <nav class="nav-links">
+      <a href="#about">玩法</a>
+      <a href="#rules">规则</a>
+      <a href="#controls">操作</a>
+      <a href="#tech">技术</a>
+      <a href="#start">部署</a>
+    </nav>
+    <a class="btn sm" href="./game/">开始挑战</a>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <div class="tag"><i></i>60 秒 · 键鼠协同挑战</div>
+        <h1>双线特工</h1>
+        <p class="lead">
+          一款考验<b>注意力分配</b>的浏览器小游戏：左手键盘控制特工在轨道间穿梭躲避红色障碍，
+          右手鼠标在另一侧点击绿色靶心。两条任务线同时压过来，你只有 60 秒和 3 条命。
+        </p>
+        <div class="hero-actions">
+          <a class="btn" href="./game/">▶ 立即开始</a>
+          <a class="btn ghost" href="https://github.com/paper168/Program_1" target="_blank" rel="noopener">GitHub 源码</a>
+        </div>
+        <div class="meta">
+          <span>单文件 <em>index.html</em></span>
+          <span>零依赖 <em>0 KB</em></span>
+          <span>MIT 协议</span>
+        </div>
+      </div>
+
+      <div class="preview" aria-hidden="true">
+        <div class="hud">
+          <div>得分<b>1280</b></div>
+          <div class="r">时间<b>37</b></div>
+        </div>
+        <div class="lane" style="left:25%"></div>
+        <div class="lane" style="left:50%"></div>
+        <div class="lane" style="left:75%"></div>
+        <div class="obs o1"></div>
+        <div class="obs o2"></div>
+        <div class="obs o3"></div>
+        <div class="player"></div>
+        <div class="target g t1"></div>
+        <div class="target r t2"></div>
+        <div class="target g t3"></div>
+        <div class="target r t4"></div>
+        <div class="crosshair"></div>
+        <div class="pulsebar"><i></i></div>
+        <div class="hearts">♥ ♥ ♥</div>
+      </div>
+    </div>
+
+    <div class="stats reveal">
+      <div><b>60s</b><span>单局时限</span></div>
+      <div><b>4</b><span>左侧轨道</span></div>
+      <div><b>3</b><span>初始生命</span></div>
+      <div><b>×2</b><span>五连击倍率</span></div>
+    </div>
+  </div>
+
+  <section id="about">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">DUAL TASK</div>
+        <h2>左右开弓的<em>双线作战</em></h2>
+        <p>屏幕被中线一分为二。左半场属于键盘，右半场属于鼠标——两边同时在动，你只能来回切换注意力。</p>
+      </div>
+      <div class="duo">
+        <div class="panel reveal">
+          <div class="icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8fd4ff" stroke-width="1.6" stroke-linecap="round">
+              <rect x="2" y="6" width="20" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>
+            </svg>
+          </div>
+          <h3>左线 · 键盘闪避</h3>
+          <p>蓝色方块特工在 4 条轨道上向上移动，红色障碍不断从顶部坠落。撞上一次就掉一条命，落地后还有短暂无敌帧。</p>
+          <div class="keys">
+            <span class="key">A</span><span class="key">D</span>
+            <span class="key" style="opacity:.7">← →</span>
+            <span class="key">W</span><span class="key">S</span>
+          </div>
+        </div>
+        <div class="panel mint reveal">
+          <div class="icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8affc8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 3l14 8-6 1.5L10 19 5 3z"/><circle cx="17.5" cy="17.5" r="3"/>
+            </svg>
+          </div>
+          <h3>右线 · 鼠标点靶</h3>
+          <p>绿靶值 10 分但只存在 2.7 秒，红靶会缓慢漂移，误点直接扣 1 命。靶子随距离互相排斥，不会堆叠在一起。</p>
+          <div class="keys">
+            <span class="key">左键点击</span><span class="key">空格 脉冲</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="rules">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">RULES</div>
+        <h2>四条<em>核心规则</em></h2>
+      </div>
+      <div class="rules">
+        <div class="rule reveal">
+          <div class="n">01</div>
+          <div>
+            <h4>绿靶得分</h4>
+            <p>点中绿靶 <span class="plus">+10 分</span>，命中判定半径放宽到 1.3 倍，手抖也能中。</p>
+          </div>
+        </div>
+        <div class="rule reveal">
+          <div class="n">02</div>
+          <div>
+            <h4>红靶罚命</h4>
+            <p>误击红靶 <span class="minus">-1 ♥</span>，连击清零。红靶会缓慢游走，别被它带偏。</p>
+          </div>
+        </div>
+        <div class="rule reveal">
+          <div class="n">03</div>
+          <div>
+            <h4>五连击倍率</h4>
+            <p>连续命中 5 个绿靶进入 <b>×2 得分</b>，持续 5 秒。连击窗口很紧，别停手。</p>
+          </div>
+        </div>
+        <div class="rule reveal">
+          <div class="n">04</div>
+          <div>
+            <h4>同步脉冲</h4>
+            <p>按 <b>空格</b> 释放脉冲：清空场上全部红块与红靶，冷却 10 秒，是救命也破连击的抉择。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="controls">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">CONTROLS</div>
+        <h2>操作一览</h2>
+      </div>
+      <div class="table reveal">
+        <div class="tr head"><div>输入</div><div>作用</div></div>
+        <div class="tr">
+          <div class="op"><span class="key">A</span><span class="key">D</span></div>
+          <span class="desc">左右切换轨道，带 0.14 秒换道间隔，防止狂按穿模</span>
+        </div>
+        <div class="tr">
+          <div class="op"><span class="key">W</span><span class="key">S</span></div>
+          <span class="desc">在左半场内上下移动，微调躲障位置</span>
+        </div>
+        <div class="tr">
+          <div class="op"><span class="key">鼠标左键</span></div>
+          <span class="desc">点击右侧靶子：绿靶 <b>+10</b>，红靶 <b>-1 命</b></span>
+        </div>
+        <div class="tr">
+          <div class="op"><span class="key">空格</span></div>
+          <span class="desc"><b>同步脉冲</b>：清空红块与红靶，冷却 10 秒</span>
+        </div>
+        <div class="tr">
+          <div class="op"><span class="key">空格</span><span class="key">回车</span></div>
+          <span class="desc">开始 / 重开一局</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tech">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">UNDER THE HOOD</div>
+        <h2>一个小游戏，<em>零依赖</em></h2>
+        <p>全部逻辑写在一个 HTML 文件里：没有构建步骤，没有第三方库，双击就能玩。</p>
+      </div>
+      <div class="tech">
+        <div class="reveal">
+          <h4>原生 Canvas 2D</h4>
+          <p>单 <code>requestAnimationFrame</code> 主循环驱动渲染与逻辑，按 <code>deltaTime</code> 推进，帧率无关。</p>
+        </div>
+        <div class="reveal">
+          <h4>WebAudio 合成音效</h4>
+          <p>命中、受伤、脉冲音全部由振荡器实时合成，不加载任何音频文件。</p>
+        </div>
+        <div class="reveal">
+          <h4>自适应高清渲染</h4>
+          <p>按 <code>devicePixelRatio</code>（上限 2 倍）缩放画布，窗口拉伸后自动重算轨道宽度。</p>
+        </div>
+        <div class="reveal">
+          <h4>难度随进度上升</h4>
+          <p>障碍下落速度从 235 px/s 线性提升到 540 px/s，生成间隔同步缩短。</p>
+        </div>
+        <div class="reveal">
+          <h4>本地最高分</h4>
+          <p>最高分写入 <code>localStorage</code>，无需账号与后端，隐私为零上传。</p>
+        </div>
+        <div class="reveal">
+          <h4>纯前端 / 可静态托管</h4>
+          <p>放进任意静态服务器或 GitHub Pages 即可运行，不需要数据库和 API。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">GET STARTED</div>
+        <h2>本地运行与部署</h2>
+      </div>
+      <div class="steps reveal">
+        <div class="code">
+          <header><i></i><i></i><i></i><span>克隆并运行</span></header>
+          <pre><span class="c"># 克隆仓库</span>
+git clone https://github.com/paper168/Program_1.git
+<span class="k">cd</span> Program_1
+
+<span class="c"># 方式一：直接双击 index.html 打开</span>
+<span class="c"># 方式二：起一个本地静态服务器</span>
+python -m http.server 8000
+<span class="c"># 打开 http://localhost:8000/game/</span></pre>
+        </div>
+        <div class="note">
+          <div class="note-mark">!</div>
+          <div>游戏需要<b>键盘 + 鼠标</b>，暂不支持触屏；建议使用 Chrome / Edge / Firefox 等现代浏览器全屏游玩。</div>
+        </div>
+        <div class="code">
+          <header><i></i><i></i><i></i><span>GitHub Pages 部署</span></header>
+          <pre><span class="c"># 仓库 Settings → Pages</span>
+Source: Deploy from a branch
+Branch: main / (root)
+<span class="c"># 保存后访问</span>
+https://paper168.github.io/Program_1/</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>© 2026 paper168 · 基于 <a href="./LICENSE" target="_blank" rel="noopener">MIT 许可证</a> 开源</div>
+    <div>
+      <a href="./game/">开始挑战</a> ·
+      <a href="https://github.com/paper168/Program_1" target="_blank" rel="noopener">GitHub</a> ·
+      <a href="https://github.com/paper168/Program_1/issues" target="_blank" rel="noopener">反馈问题</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  /* 星空背景 */
+  var cvs = document.getElementById('stars');
+  var ctx = cvs.getContext('2d');
+  var stars = [], W, H, DPR;
+
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cvs.width = W * DPR; cvs.height = H * DPR;
+    cvs.style.width = W + 'px'; cvs.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    stars = [];
+    var n = Math.min(110, Math.round(W * H / 16000));
+    for (var i = 0; i < n; i++){
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 1.5 + 0.3,
+        v: Math.random() * 0.22 + 0.04,
+        a: Math.random() * 0.5 + 0.15
+      });
+    }
+  }
+
+  var last = 0;
+  function frame(ts){
+    var dt = Math.min((ts - last) / 1000 || 0, 0.05);
+    last = ts;
+    ctx.clearRect(0, 0, W, H);
+    for (var i = 0; i < stars.length; i++){
+      var s = stars[i];
+      s.y -= s.v;
+      if (s.y < -4) { s.y = H + 4; s.x = Math.random() * W; }
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, 6.2832);
+      ctx.fillStyle = 'rgba(150,200,255,' + s.a + ')';
+      ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(frame);
+
+  /* 滚动入场 */
+  var items = document.querySelectorAll('.reveal');
+  if (!('IntersectionObserver' in window)){
+    for (var i = 0; i < items.length; i++) items[i].classList.add('in');
+    return;
+  }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (e.isIntersecting){
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+  for (var j = 0; j < items.length; j++) io.observe(items[j]);
+})();
+</script>
+</body>
+</html>

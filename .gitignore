@@ -1,0 +1,35 @@
+# ---------- 操作系统 ----------
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# ---------- 编辑器 / IDE ----------
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ---------- Trae 本地缓存（会话附件、工具 schema 等，与项目无关） ----------
+.trae/
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+
+# ---------- Node.js ----------
+node_modules/
+npm-debug.log*
+yarn-error.log*
+.pnpm-store/
+
+# ---------- 日志与临时文件 ----------
+*.log
+tmp/
+temp/
+.cache/
